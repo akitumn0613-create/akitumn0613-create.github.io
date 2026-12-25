@@ -1,0 +1,3 @@
+# app-ads.txt for Relic Poker (com.aktm.relicpoker)
+# AdMob と LevelPlay の管理画面で ID がそろったら、ここに行を足す（docs/ads.md）。
+# 例：google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

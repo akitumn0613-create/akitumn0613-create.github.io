@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アカウントの削除 / Delete your account</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+
+<h1>アカウントの削除 / Delete your account</h1>
+<p>レリックポーカー（運営：Naoki Akie）のアカウントと、関連する情報を削除する方法です。<br>
+This page explains how to delete your Relic Poker account (operated by Naoki Akie) and its data. <a href="#en">English below.</a></p>
+
+<h2>削除されるもの</h2>
+<ul>
+<li>アカウント、本番のチップと増減の履歴、表示名、Apple・Google との結びつき、ログインの情報は、すぐに消去します。</li>
+<li>不正行為の調査のため、アカウントの識別番号、ログインの識別子のハッシュ値、最後の表示名と所持チップ、作成日時と削除日時だけを90日保存したあと削除します。</li>
+<li>対戦の記録は、削除するかどうかにかかわらず、取得から90日で削除します。</li>
+<li>削除したアカウントは元に戻せません。CPU練習モードの練習用チップは端末に残ります（アプリを削除すると消えます）。</li>
+<li>詳しくは<a href="/privacy/">プライバシーポリシー</a>をご覧ください。</li>
+</ul>
+
+<h2>方法1：アプリから削除する</h2>
+<p>アプリのスタートメニューで、ログインした状態で「アカウントを削除」を押し、確認の画面で「削除に進む」「削除する」を押します。テーブルに座っている間は削除できません。</p>
+
+<h2>方法2：このページから削除する（Googleでログインしている方）</h2>
+<div class="box">
+<p>下のボタンで、アプリと同じ Google アカウントでログインしてください。確認のあと、その Google アカウントに結びついたアカウントを削除します。</p>
+<div id="google-button"></div>
+<p id="result" role="status"></p>
+</div>
+
+<h2>方法3：メールで申し込む（Appleでサインインしている方）</h2>
+<p>Apple のアカウントの方は、できるだけ方法1（アプリから削除）をお使いください。アプリを入れ直して、同じ Apple ID でサインインすれば削除できます。</p>
+<p>アプリを使えない場合は、<a href="mailto:naokiii0613@gmail.com?subject=%E3%82%A2%E3%82%AB%E3%82%A6%E3%83%B3%E3%83%88%E5%89%8A%E9%99%A4%E3%81%AE%E7%94%B3%E3%81%97%E8%BE%BC%E3%81%BF">naokiii0613@gmail.com</a> に、件名「アカウント削除の申し込み」で、アプリの表示名をお知らせください。ご本人であることを確かめたうえで削除し、結果をお知らせします。</p>
+
+<h2 id="en">Delete your account (English)</h2>
+<ul>
+<li>We immediately erase your account, real chips and their history, display name, links to Apple/Google, and sign-in data.</li>
+<li>To investigate cheating, we keep only the account number, a hash of your sign-in identifier, your last display name and chip count, and the creation and deletion dates for 90 days, and then delete them.</li>
+<li>Match records are deleted 90 days after collection whether or not you delete your account.</li>
+<li>Deleted accounts cannot be restored. Practice chips stay on your device until you uninstall the app.</li>
+</ul>
+<p><strong>Option 1 – In the app:</strong> sign in, open the start menu, tap “アカウントを削除” (Delete account), then confirm twice. You cannot delete your account while seated at a table.</p>
+<p><strong>Option 2 – On this page (Google accounts):</strong> sign in with the Google button above using the same Google account as in the app.</p>
+<p><strong>Option 3 – By email (Apple accounts):</strong> if you cannot use the app, email <a href="mailto:naokiii0613@gmail.com">naokiii0613@gmail.com</a> with the subject “Account deletion request” and your display name. We will verify your identity, delete the account, and reply.</p>
+
+<script>
+const API = "https://relicpoker-api-aktm.azurewebsites.net";
+const CLIENT_ID = "397675141492-8nv01cauag8udqrsc28eue2hp3j1o055.apps.googleusercontent.com";
+const result = document.getElementById("result");
+let nonce = null;
+
+function show(text, danger) {
+  result.textContent = text;
+  result.className = danger ? "danger" : "";
+}
+
+async function start() {
+  try {
+    const response = await fetch(API + "/api/web/nonce", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (!response.ok) throw new Error(response.status);
+    nonce = (await response.json()).nonce;
+  } catch (e) {
+    show("サーバーにつながりませんでした。しばらくしてからページを読み込み直してください。", true);
+    return;
+  }
+  google.accounts.id.initialize({ client_id: CLIENT_ID, nonce: nonce, callback: onCredential });
+  google.accounts.id.renderButton(document.getElementById("google-button"), { theme: "outline", size: "large", text: "signin_with", locale: "ja" });
+}
+
+async function onCredential(response) {
+  if (!confirm("この Google アカウントに結びついたレリックポーカーのアカウントを削除します。元に戻せません。よろしいですか？\n\nDelete the Relic Poker account linked to this Google account? This cannot be undone.")) {
+    show("削除をやめました。");
+    return;
+  }
+  show("削除しています…");
+  let status = 0, error = null;
+  try {
+    const r = await fetch(API + "/api/web/delete-account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "google", idToken: response.credential, nonce: nonce }),
+    });
+    status = r.status;
+    if (!r.ok) error = (await r.json().catch(() => ({}))).error;
+  } catch (e) {
+    show("サーバーにつながりませんでした。しばらくしてからお試しください。", true);
+    return;
+  }
+  if (status === 204) show("アカウントを削除しました。 / Your account has been deleted.");
+  else if (error === "account_not_found") show("この Google アカウントに結びついたアカウントはありません。 / No account is linked to this Google account.", true);
+  else if (error === "seated") show("テーブルに座っている間は削除できません。アプリでテーブルを抜けてからお試しください。 / Leave the table in the app first.", true);
+  else show("削除できませんでした。ページを読み込み直してから、もう一度お試しください。 / Could not delete. Reload the page and try again.", true);
+}
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="start()"></script>
+
+<footer><a href="/">レリックポーカー</a></footer>
+</main>
+</body>
+</html>
